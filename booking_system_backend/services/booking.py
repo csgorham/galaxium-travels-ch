@@ -127,3 +127,32 @@ def get_bookings(db: Session, user_id: int) -> list[BookingOut]:
     """Retrieve all bookings for a specific user."""
     bookings = db.query(Booking).filter(Booking.user_id == user_id).all()
     return [BookingOut.model_validate(b) for b in bookings]
+
+
+def calculate_refund_amount(booking: Booking) -> float:
+    """Calculate the refund amount for a cancelled booking.
+
+    Refund policy:
+    - Cancelled more than 30 days before departure: 100% refund
+    - Cancelled 7-30 days before departure: 50% refund
+    - Cancelled less than 7 days before departure: no refund
+
+    Args:
+        booking: The Booking ORM instance to calculate refund for.
+
+    Returns:
+        Refund amount in credits (float). Returns 0.0 if no refund applies.
+    """
+    now = datetime.now(timezone.utc)
+    try:
+        departure = datetime.fromisoformat(booking.flight.departure_time.replace("Z", "+00:00"))
+    except (ValueError, AttributeError):
+        return 0.0
+
+    days_until_departure = (departure - now).days
+
+    if days_until_departure > 30:
+        return booking.price
+    if days_until_departure >= 7:
+        return booking.price * 0.5
+    return 0.0

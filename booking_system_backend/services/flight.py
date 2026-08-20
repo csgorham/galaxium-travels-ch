@@ -230,3 +230,18 @@ def list_flights(
     return [flight_out for flight_out, _, _ in result]
 
 # Made with Bob
+
+
+def get_available_seats(capacity: int, booked: int) -> int:
+    """Return the number of available seats on a flight.
+
+    Args:
+        capacity: Total seats on the flight.
+        booked: Number of seats already booked.
+
+    Returns:
+        Number of seats still available for booking.
+    """
+    if booked < capacity:
+        return capacity - booked
+    return 0
